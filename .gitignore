@@ -1,0 +1,7 @@
+node_modules
+.env
+fiber/*/ckb/
+fiber/*/fiber/
+fiber/*/store/
+*.log
+backend/data/
