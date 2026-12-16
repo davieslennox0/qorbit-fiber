@@ -71,11 +71,14 @@ security model, and a receipt-verification tool backed by real Merkle proofs.
 
 ## Scope note
 
-An earlier draft of this add-on also specified a `npx qorbit-fiber wrap` / `wrap-mcp` CLI
-for monetizing any existing HTTP API or MCP server in one command. That's deliberately out
-of scope for this submission — it's a separate product-sized piece of work, and depth
-on pay-on-proof (confirmed live end to end) was a better use of the time than breadth
-across both.
+An earlier draft of this add-on also specified a `qorbit-fiber wrap` / `wrap-mcp` CLI for
+monetizing any existing HTTP API or MCP server in one command. The `wrap` half is built
+and confirmed live (`cli/`, reusing the same middleware as the rest of this project — see
+README.md's "Wrap any API in one command"). `wrap-mcp` (the same idea for a stdio MCP
+server), the example apps, and publishing the CLI to npm are deliberately left out — each
+is a separate, product-sized piece of work on its own, and depth on pay-on-proof and a
+working `wrap` (both confirmed live end to end) was a better use of the time than breadth
+across all of it.
 
 ## Build notes
 

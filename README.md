@@ -112,6 +112,26 @@ cd frontend && npm install && npm run build
 Set `NETWORK=testnet|mainnet` in `.env` as a single switch — this project only ever
 runs against testnet; mainnet is never actually exercised.
 
+## Wrap any API in one command
+
+`cli/` is a small, separate package (`qorbit-fiber`) that puts x402-over-Fiber payment
+gating in front of an existing HTTP API without touching that API's own code:
+
+```bash
+node cli/bin/qorbit-fiber.js wrap http://127.0.0.1:4100 \
+  --price 50000000 --port 4102 \
+  --fiber-rpc http://127.0.0.1:8227 --pq-seed "$PQ_SEED"
+```
+
+Confirmed live against a toy API: every request needs a signed agent identity and a paid
+Fiber invoice, then the real response is proxied through with a signed receipt attached —
+same mechanics as the rest of this project, reused rather than reimplemented
+(`backend/src/wrap-server.js`). `qorbit-fiber init` scaffolds a `qorbit.config.json` so the
+flags above can live in a file instead. Not published to npm — `npx qorbit-fiber wrap`
+is the intended end state, but publishing a package is a separate, deliberate step this
+submission didn't take. `wrap-mcp` (wrapping a stdio MCP server the same way) is listed in
+Roadmap, not built.
+
 ## API
 
 - `GET /api/health`, `/api/stats`, `/api/receipts`, `/api/receipts/:id/verify`,

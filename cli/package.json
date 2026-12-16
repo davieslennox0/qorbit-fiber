@@ -1,0 +1,10 @@
+{
+  "name": "qorbit-fiber",
+  "version": "0.1.0",
+  "description": "Put x402-over-Fiber payment gating in front of any HTTP API in one command.",
+  "type": "module",
+  "bin": {
+    "qorbit-fiber": "bin/qorbit-fiber.js"
+  },
+  "license": "ISC"
+}
