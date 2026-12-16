@@ -71,6 +71,14 @@ const client = new QorbitFiber({ baseUrl: 'http://localhost:3101', agentId: 'my-
 const { data, receipt } = await client.call('GET', '/api/paid/price/BTC')
 // data.price, receipt verified against the provider's ML-DSA-44 pubkey`;
 
+const WRAP_SNIPPET = `qorbit-fiber wrap http://localhost:4100 \\
+  --price 50000000 --port 4102 \\
+  --fiber-rpc http://127.0.0.1:8227 --pq-seed "$PQ_SEED"
+
+# -> your API, now paid per call over Fiber.
+# No code changes to the API itself - every request just needs
+# a signed agent identity and a settled Fiber invoice.`;
+
 function Header() {
   return (
     <header className="border-b border-border">
@@ -337,9 +345,9 @@ function Integrate() {
       <div className="mx-auto max-w-6xl px-8 py-20">
         <div className="text-center">
           <h2 className="font-display text-3xl font-semibold tracking-tight">For API sellers and agents</h2>
-          <p className="mt-4 text-neutral-300">Any endpoint can require payment; any agent can pay it, in three lines.</p>
+          <p className="mt-4 text-neutral-300">Any endpoint can require payment; any agent can pay it, in a few lines.</p>
         </div>
-        <div className="mt-10 grid gap-6 md:grid-cols-2">
+        <div className="mt-10 grid gap-6 md:grid-cols-3">
           <div>
             <div className="mb-2 font-mono text-xs uppercase tracking-wide text-neutral-400">seller &mdash; require payment</div>
             <pre className="overflow-x-auto rounded-lg border border-white/15 bg-white/5 px-6 py-5 text-left font-mono text-xs leading-relaxed">
@@ -350,6 +358,12 @@ function Integrate() {
             <div className="mb-2 font-mono text-xs uppercase tracking-wide text-neutral-400">agent &mdash; pay and verify</div>
             <pre className="overflow-x-auto rounded-lg border border-white/15 bg-white/5 px-6 py-5 text-left font-mono text-xs leading-relaxed">
               {SDK_SNIPPET}
+            </pre>
+          </div>
+          <div>
+            <div className="mb-2 font-mono text-xs uppercase tracking-wide text-neutral-400">seller &mdash; wrap an existing API</div>
+            <pre className="overflow-x-auto rounded-lg border border-white/15 bg-white/5 px-6 py-5 text-left font-mono text-xs leading-relaxed">
+              {WRAP_SNIPPET}
             </pre>
           </div>
         </div>
