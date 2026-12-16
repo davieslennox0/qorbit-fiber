@@ -1,6 +1,7 @@
 # Qorbit Fiber
 
-Post-quantum pay-per-call for AI agents on Nervos Fiber (CKB testnet, mainnet-ready).
+One command's worth of protocol to charge AI agents per call over Nervos Fiber — with
+pay-on-proof refunds and post-quantum receipts.
 
 Built for the CKBoost **"Show Me the Use Case"** hackathon.
 
@@ -55,13 +56,32 @@ agent                          provider
 Two `fnn` (Fiber Network Node) processes run side by side — one for the provider, one
 for a demo agent — connected by a real payment channel funded on CKB testnet (Pudge).
 
+### Pay-on-proof (escrow without a contract — it's the HTLC)
+
+Alongside the plain invoice flow above, gated routes can opt into **pay-on-proof**: the
+agent locks funds in a Fiber *hold invoice* (a payment hash it generates itself, with the
+preimage known only to it) before the provider can claim anything. The provider delivers
+the response while the HTLC is still held, the agent verifies it, then either:
+
+- **settles** — reveals the preimage, the provider's `settle_invoice` call claims the funds, or
+- **rejects** — the provider's `cancel_invoice` call fails the HTLC back to the agent, who pays nothing.
+
+Both resolve in seconds. This is why Fiber is a better fit than an account-based payment
+rail here: payment, escrow, and refund are all the *same* off-chain HTLC — no escrow smart
+contract, no per-call gas, and refund-on-timeout is a protocol primitive instead of a
+trust assumption. See `backend/src/middleware/proof.js`, the SDK's `callProof()`, and
+`scripts/demo-proof.js` (confirmed live: 8 settled, 2 correctly refunded for 0 cost, across
+10 real calls — see NOTES.md for what had to be verified empirically to make this work).
+
 ## Repo layout
 
 - `backend/` — Express API, x402-over-Fiber middleware, ML-DSA-44 signing, Fiber RPC
   client, Merkle anchoring service.
 - `sdk/` — `QorbitFiber` client: handles the 402 → pay → retry → verify
   loop for an agent.
-- `scripts/` — `demo-agent.js` (20 real paid calls), `addresses.js`, `open-channel.js`.
+- `scripts/` — `demo-agent.js` (20 real paid calls), `demo-proof.js` (10 pay-on-proof
+  calls), `hold-invoice-test.js` (the feasibility check behind pay-on-proof),
+  `addresses.js`, `open-channel.js`.
 - `fiber/{provider,agent}/` — per-node fnn config/data dirs (gitignored).
 - `frontend/` — the dashboard served at qorbitpay.xyz: live feed, security model,
   integration snippets, receipt verification tool.
@@ -98,6 +118,8 @@ runs against testnet; mainnet is never actually exercised.
   `/api/anchors`, `/.well-known/agent.json` — free.
 - `GET /api/paid/price/:symbol` (~1 CKB), `POST /api/paid/summarize` (~2 CKB) — paid,
   require the x402-over-Fiber flow above.
+- `GET /api/paid/quote/:symbol`, `GET /api/paid/flaky` (~1 CKB each) — pay-on-proof demo
+  endpoints; `POST /api/proof/settle`, `POST /api/proof/reject` resolve them.
 
 ## Testnet only
 

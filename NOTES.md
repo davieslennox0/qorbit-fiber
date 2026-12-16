@@ -64,6 +64,18 @@ the brief, this is where the difference is noted.
   `package.json`'s `"type": "module"` makes pm2's CommonJS `require()`-based config loading
   fail otherwise.
 
+## Pay-on-proof (hold invoices)
+
+- `new_invoice`'s default `hash_algorithm` is `ckb_hash` (CKB's own hash), **not** `sha256`.
+  A payment hash computed client-side with `sha256` (as everything else in this project
+  does) must pass `hash_algorithm: 'sha256'` explicitly to `new_invoice`, or `settle_invoice`
+  fails with `Hash mismatch`. Confirmed empirically via `scripts/hold-invoice-test.js`.
+- `cancel_invoice`'s doc comment says it "only" works while an invoice is `Open`. Empirically
+  (same test script) it also works on a `Received` (held, HTLC-locked) invoice: it
+  transitions to `Cancelled` and the payer's `send_payment` resolves to `Failed` within
+  seconds — not the 16-hour minimum `final_expiry_delta` a natural timeout would need.
+  This is what makes pay-on-proof practical: reject is fast, not a multi-hour wait.
+
 ## Deployment
 
 - `qorbitpay.xyz` was already live, serving an unrelated project (a Nimiq Pay Mini App /

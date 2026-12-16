@@ -164,6 +164,12 @@ function HowItWorks() {
   );
 }
 
+function StatusPill({ status }) {
+  if (status === 'refunded') return <Pill label="REFUNDED" active title="pay-on-proof: verify failed, provider cancelled the hold invoice, agent paid 0" />;
+  if (status === 'settled' || status === 'delivered-pending-proof') return <Pill label="SETTLED" active title="pay-on-proof: verify passed, preimage revealed, provider paid" />;
+  return <Pill label="PAID" active title="paid via a normal Fiber invoice" />;
+}
+
 function ReceiptRow({ receipt, anchored }) {
   return (
     <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-surface px-4 py-3">
@@ -180,6 +186,7 @@ function ReceiptRow({ receipt, anchored }) {
         </div>
       </div>
       <div className="flex gap-1.5">
+        <StatusPill status={receipt.status} />
         <Pill label="ML-DSA" active title="signed with ML-DSA-44" />
         <Pill label="ANCHORED" active={anchored} title={anchored ? 'included in a Merkle anchor on CKB testnet' : 'not yet anchored'} />
       </div>
@@ -213,6 +220,8 @@ function LiveFeed() {
   }, [refresh]);
 
   const anchoredIds = new Set(anchors.flatMap((a) => a.receiptIds));
+  const refunded = receipts.filter((r) => r.status === 'refunded');
+  const refundedCkb = refunded.length; // refunded calls always cost 0 - this counts how many would-have-cost calls were caught
 
   return (
     <section id="feed" className="border-t border-border bg-surface">
@@ -223,7 +232,14 @@ function LiveFeed() {
               Live payment feed
               <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
             </h2>
-            <p className="mt-1 text-sm text-neutral-500">Real receipts from real Fiber testnet payments.</p>
+            <p className="mt-1 text-sm text-neutral-500">
+              Real receipts from real Fiber testnet payments.
+              {refundedCkb > 0 && (
+                <span className="ml-2 text-neutral-400">
+                  &middot; refunded automatically: {refundedCkb} call{refundedCkb === 1 ? '' : 's'} where verification failed, 0 CKB paid
+                </span>
+              )}
+            </p>
           </div>
           {receipts.length > 0 && (
             <select
@@ -248,6 +264,35 @@ function LiveFeed() {
             <ReceiptRow key={r.receiptId} receipt={r} anchored={anchoredIds.has(r.receiptId)} />
           ))}
         </div>
+      </div>
+    </section>
+  );
+}
+
+function PayOnProof() {
+  return (
+    <section className="mx-auto max-w-6xl px-8 py-24">
+      <div className="max-w-xl">
+        <h2 className="font-display text-2xl font-semibold tracking-tight">Pay-on-proof</h2>
+        <p className="mt-3 text-neutral-600">
+          Escrow without a contract &mdash; it's the HTLC. An agent locks funds in a Fiber
+          hold invoice before the provider can claim them, verifies the response, then
+          either reveals the secret (provider gets paid) or asks for a refund (provider
+          cancels, funds return) &mdash; both resolve in seconds.
+        </p>
+      </div>
+      <div className="mt-10 grid gap-px overflow-hidden rounded-lg border border-border bg-border md:grid-cols-4">
+        {[
+          { label: 'locked', body: "Agent pays a hold invoice. Funds are HTLC-locked — the provider can't claim them yet." },
+          { label: 'delivered', body: 'Provider serves the response while the HTLC is still held, with a signed receipt.' },
+          { label: 'settled', body: 'Agent verifies the response is good, reveals the secret. Provider is paid.' },
+          { label: 'refunded', body: "Agent's check fails, provider cancels the invoice. Funds return — the agent paid nothing." },
+        ].map((s) => (
+          <div key={s.label} className="bg-surface p-6">
+            <Pill label={s.label.toUpperCase()} active={s.label !== 'refunded'} />
+            <p className="mt-3 text-sm leading-relaxed text-neutral-600">{s.body}</p>
+          </div>
+        ))}
       </div>
     </section>
   );
@@ -418,6 +463,7 @@ function App() {
         <AppStats />
         <HowItWorks />
         <LiveFeed />
+        <PayOnProof />
         <SecurityModel />
         <Integrate />
         <VerifyReceipt />

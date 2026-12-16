@@ -75,19 +75,38 @@ class FiberClient {
     });
   }
 
-  // currency: 'Fibt' for CKB testnet, per the Currency enum.
-  newInvoice({ amountShannons, description, currency = 'Fibt', expirySeconds, finalExpiryDeltaMs }) {
+  // currency: 'Fibt' for CKB testnet, per the Currency enum. Pass paymentHash (no
+  // paymentPreimage) for a hold invoice: per the RPC docs, the TLC is accepted and held
+  // until the preimage is later supplied via settleInvoice.
+  // hashAlgorithm defaults to fnn's own default ('ckb_hash') when omitted - pass 'sha256'
+  // explicitly for hold invoices, since the payment_hash is computed client-side with
+  // sha256 (@noble/hashes), not CKB's blake2b-based ckb_hash.
+  newInvoice({ amountShannons, description, currency = 'Fibt', expirySeconds, finalExpiryDeltaMs, paymentHash, paymentPreimage, hashAlgorithm }) {
     return this.call('new_invoice', {
       amount: hexU128(amountShannons),
       description,
       currency,
       expiry: expirySeconds != null ? hexU64(expirySeconds) : undefined,
       final_expiry_delta: finalExpiryDeltaMs != null ? hexU64(finalExpiryDeltaMs) : undefined,
+      payment_hash: paymentHash,
+      payment_preimage: paymentPreimage,
+      hash_algorithm: hashAlgorithm,
     });
   }
 
   getInvoice(paymentHash) {
     return this.call('get_invoice', { payment_hash: paymentHash });
+  }
+
+  // Settles a held invoice by revealing the preimage. Per the RPC docs this is the only
+  // documented way to resolve a `Received` (held, HTLC-locked) invoice.
+  settleInvoice(paymentHash, paymentPreimage) {
+    return this.call('settle_invoice', { payment_hash: paymentHash, payment_preimage: paymentPreimage });
+  }
+
+  // Per the RPC docs, only works while the invoice is still `Open` (not yet `Received`).
+  cancelInvoice(paymentHash) {
+    return this.call('cancel_invoice', { payment_hash: paymentHash });
   }
 
   sendPayment({ invoice, targetPubkey, amountShannons, keysend, allowSelfPayment }) {

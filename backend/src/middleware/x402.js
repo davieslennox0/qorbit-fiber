@@ -159,4 +159,4 @@ function requireFiberPayment({ fiberClient, priceShannons, description, pqSeed, 
   };
 }
 
-export { requireFiberPayment, verifyAgentSignature, requestHashFor, X402PaymentError, pendingInvoices };
+export { requireFiberPayment, verifyAgentSignature, requestHashFor, X402PaymentError, pendingInvoices, appendReceipt, RECEIPTS_PATH };

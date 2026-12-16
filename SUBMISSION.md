@@ -18,6 +18,15 @@ back a post-quantum-signed receipt. Batches of receipts are Merkle-anchored to C
 so the whole payment history is independently auditable, not just a log entry on the
 provider's server.
 
+One line: **one command's worth of protocol to charge AI agents per call over Fiber — with
+pay-on-proof refunds and post-quantum receipts.**
+
+Why Fiber specifically, not just "a payment rail": payment, escrow, and refund collapse
+into *one* off-chain HTLC. No escrow smart contract, no per-call gas, and refund-on-timeout
+is a protocol primitive, not a trust assumption the provider has to honor. That's the
+pay-on-proof feature below, and it's the part of this submission we think is genuinely
+novel rather than a restatement of "x402 but on Fiber."
+
 ## What's actually real (not simulated)
 
 - Two real `fnn` (Fiber Network Node) processes on CKB testnet, funded via faucet,
@@ -31,6 +40,11 @@ provider's server.
   the Pudge explorer via the "Verify a receipt" tool on the live site.
 - Every request and receipt is signed with real ML-DSA-44 (ml_dsa44 from
   `@noble/post-quantum`), verified independently, including tamper-detection.
+- **Pay-on-proof via real Fiber hold invoices**: `scripts/demo-proof.js` makes 10 real
+  calls against two demo endpoints (one always-good, one ~50% bad). 8 settled (800,000,000
+  shannons actually paid, confirmed via each call's own signed receipt), 2 were correctly
+  refunded at 0 cost to the agent when the response failed verification — escrow
+  without a contract, confirmed live, not simulated.
 
 ## What's roadmap, stated honestly
 
@@ -43,12 +57,25 @@ provider's server.
   surface here is identity, request signing, receipts, and anchoring — everything this
   project actually controls.
 
+## Prior art / inspiration
+
+API monetization and pay-on-proof agent escrow concepts from Crypto World's Fair (Tempo
+track), rebuilt natively on Fiber payment channels rather than an account-based rail.
+
 ## Architecture
 
 See `README.md` for the full request-flow diagram and repo layout. In short: Express +
 x402-over-Fiber middleware on the backend, a small SDK that handles the pay-and-retry loop
 for agents, and a dashboard frontend showing the live payment feed, how-it-works, the
 security model, and a receipt-verification tool backed by real Merkle proofs.
+
+## Scope note
+
+An earlier draft of this add-on also specified a `npx qorbit-fiber wrap` / `wrap-mcp` CLI
+for monetizing any existing HTTP API or MCP server in one command. That's deliberately out
+of scope for this submission — it's a separate product-sized piece of work, and depth
+on pay-on-proof (confirmed live end to end) was a better use of the time than breadth
+across both.
 
 ## Build notes
 
